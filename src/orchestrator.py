@@ -29,6 +29,7 @@ from src.agent_tools import (
     registrar_siniestro,
 )
 from src.config import AGENT_RECURSION_LIMIT, CHAT_MODEL_SMALL, USE_LLM_ROUTER
+from src.observability import extract_token_usage, get_current_trace, span
 
 CATEGORY_DESCRIPTIONS = {
     "coberturas": "Qué cubre o no la póliza: coberturas incluidas, exclusiones, robo, daños propios y a terceros.",
@@ -219,10 +220,11 @@ def _classify(state: OrchestratorState) -> str:
 
 def _supervisor_node(state: OrchestratorState) -> dict:
     """Classify the query and build the execution plan (task sequencing)."""
-    route = _classify(state)
-    user_messages = [m for m in state["messages"] if getattr(m, "type", "") == "human"]
-    query = _raw_query(user_messages[-1].content) if user_messages else ""
-    plan = _build_plan(route, query)
+    with span("supervisor_planificacion", padre="solicitud"):
+        route = _classify(state)
+        user_messages = [m for m in state["messages"] if getattr(m, "type", "") == "human"]
+        query = _raw_query(user_messages[-1].content) if user_messages else ""
+        plan = _build_plan(route, query)
     return {"route": route, "route_reason": "", "plan": plan}
 
 
@@ -386,14 +388,16 @@ def _run_tools(plan: list, query: str) -> dict:
     used_uf = False
     uf_info = None
 
-    manual = buscar_manual.invoke({"consulta": query})
+    with span("recuperar_contexto", padre="ejecutor"):
+        manual = buscar_manual.invoke({"consulta": query})
     tools_used.append("buscar_manual")
     if manual and "No se encontró" not in manual:
         context = manual
         sources.append(manual)
 
     if "taller" in text:
-        taller = consultar_red_talleres.invoke({"ciudad": _extract_ciudad(query) or query})
+        with span("consultar_red_talleres", padre="ejecutor"):
+            taller = consultar_red_talleres.invoke({"ciudad": _extract_ciudad(query) or query})
         facts.append(taller)
         tools_used.append("consultar_red_talleres")
 
@@ -401,14 +405,15 @@ def _run_tools(plan: list, query: str) -> dict:
         patente = _extract_patente(query)
         tipo = _extract_tipo(text)
         if patente and tipo:
-            result = registrar_siniestro.invoke(
-                {
-                    "patente": patente,
-                    "tipo": tipo,
-                    "descripcion": query,
-                    "ciudad": _extract_ciudad(query) or "",
-                }
-            )
+            with span("registrar_siniestro", padre="ejecutor"):
+                result = registrar_siniestro.invoke(
+                    {
+                        "patente": patente,
+                        "tipo": tipo,
+                        "descripcion": query,
+                        "ciudad": _extract_ciudad(query) or "",
+                    }
+                )
             facts.append(result)
             tools_used.append("registrar_siniestro")
         else:
@@ -418,13 +423,15 @@ def _run_tools(plan: list, query: str) -> dict:
             )
 
     if "financiero" in plan:
-        uf_value = consultar_valor_uf_actual.invoke({})
+        with span("consultar_uf", padre="ejecutor"):
+            uf_value = consultar_valor_uf_actual.invoke({})
         tools_used.append("consultar_valor_uf_actual")
         used_uf = True
         uf_info = uf_value
         amount = _find_uf_amount(query, context)
         if amount is not None:
-            conversion = convertir_uf_a_clp.invoke({"cantidad_uf": amount})
+            with span("convertir_uf_a_clp", padre="ejecutor"):
+                conversion = convertir_uf_a_clp.invoke({"cantidad_uf": amount})
             facts.append(conversion)
             tools_used.append("convertir_uf_a_clp")
 
@@ -448,8 +455,12 @@ def _compose_answer(query: str, context: str, facts: list) -> str:
             query=query,
         )
     )
-    response = build_model().invoke(prompt)
-    answer = sanitize_answer(str(getattr(response, "content", "")))
+    with span("llamada_LLM", padre="solicitud"):
+        response = build_model().invoke(prompt)
+        answer = sanitize_answer(str(getattr(response, "content", "")))
+        trace = get_current_trace()
+        if trace is not None:
+            trace.add_tokens(extract_token_usage(response, prompt_text=prompt, answer_text=answer))
     if _is_refusal(answer) and context:
         return _extractive_fallback(query, context)
     return answer

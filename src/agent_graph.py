@@ -24,6 +24,7 @@ from src.config import (
     OLLAMA_NUM_CTX,
     PROVIDER,
 )
+from src.observability import extract_token_usage, get_current_trace, span
 
 # The model occasionally mangles "Unidades de Fomento" (e.g. "Folicación",
 # "Fenglobales"). Since the canonical term is fixed, enforce it deterministically.
@@ -165,18 +166,28 @@ def run_agent(
                 f"{memoria}\n\n[Consulta actual]\n{query}"
             )
 
-    result = agent.invoke(
-        {"messages": [("user", augmented)]},
-        config={
-            "configurable": {"thread_id": thread_id},
-            "recursion_limit": AGENT_RECURSION_LIMIT,
-        },
-    )
+    with span("ejecucion_agente_react", padre="solicitud"):
+        result = agent.invoke(
+            {"messages": [("user", augmented)]},
+            config={
+                "configurable": {"thread_id": thread_id},
+                "recursion_limit": AGENT_RECURSION_LIMIT,
+            },
+        )
     messages = result["messages"]
     answer = messages[-1].content
     if not isinstance(answer, str):
         answer = str(answer)
     answer = sanitize_answer(answer)
+
+    trace = get_current_trace()
+    if trace is not None:
+        ai_msgs = [m for m in messages if getattr(m, "type", "") == "ai"]
+        if ai_msgs:
+            for ai_msg in ai_msgs:
+                trace.add_tokens(extract_token_usage(ai_msg))
+            if trace.tokens_total == 0:
+                trace.add_tokens(extract_token_usage(ai_msgs[-1], prompt_text=augmented, answer_text=answer))
 
     if long_term is not None:
         long_term.remember(f"Pregunta: {query}\nRespuesta: {answer}")

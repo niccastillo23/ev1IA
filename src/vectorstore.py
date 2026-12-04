@@ -22,9 +22,11 @@ from src.config import (
     CHUNK_OVERLAP,
     CHUNK_SIZE,
     EMBEDDING_MODEL,
+    EMBEDDING_PROVIDER,
     LLM_API_KEY,
     LLM_BASE_URL,
     MANUAL_PATH,
+    OLLAMA_BASE_URL,
     VECTOR_DB_PATH,
 )
 
@@ -64,7 +66,14 @@ class NVIDIAEmbeddings(Embeddings):
 
 
 def get_embeddings() -> Embeddings:
-    """Return the NVIDIA NIM embedding client (asymmetric query/passage)."""
+    """Return the embedding client: local Ollama or remote NVIDIA NIM."""
+    if EMBEDDING_PROVIDER == "ollama":
+        from langchain_ollama import OllamaEmbeddings
+
+        return OllamaEmbeddings(
+            model=EMBEDDING_MODEL,
+            base_url=OLLAMA_BASE_URL,
+        )
     return NVIDIAEmbeddings(
         model=EMBEDDING_MODEL,
         api_key=LLM_API_KEY,

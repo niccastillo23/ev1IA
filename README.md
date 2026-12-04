@@ -237,6 +237,58 @@ PYTHONPATH=. python -m unittest discover -s tests -v
 Los tests de recuperación usan `build_retriever(use_embeddings=False)` para ser
 herméticos (sin red ni API key).
 
+## Observabilidad, Seguridad y Dashboard (Evaluación Parcial 3)
+
+La EP3 extiende el asistente con instrumentación completa de **observabilidad,
+trazabilidad, seguridad (AI Harness) y escalabilidad**:
+
+### 1. Ejecutar el benchmark de escenarios variados (IE1 · IE2)
+
+Evalúa precisión (*ground truth*), consistencia ante reformulaciones, manejo de
+*outliers*, guardrails/PII, latencia (`p50` / `p95`), uso de recursos (tokens,
+CPU, RAM) y el impacto de la caché de respuestas:
+
+```bash
+PYTHONPATH=. python scripts/run_benchmark.py --mode multi --reset-logs
+```
+
+Genera:
+- `logs/traces.jsonl`: trazas completas por solicitud (`REQ-...`) con spans jerárquicos.
+- `logs/audit.jsonl`: registro incremental JSON Lines de seguridad con PII enmascarado.
+- `logs/agent.log`: log legible con marca temporal (`asctime`) e inicio/fin de cada solicitud.
+- `logs/benchmark_results.json`: resultados agregados de precisión, consistencia y caché.
+
+### 2. Analizar logs y causa raíz (IE3 · IE6)
+
+Identifica cuellos de botella por span, anomalías de latencia, trazas incompletas
+y verifica ausencia de fugas de PII:
+
+```bash
+PYTHONPATH=. python scripts/analyze_logs.py
+```
+
+### 3. Abrir el dashboard de monitoreo (IE4)
+
+```bash
+.venv/bin/python -m streamlit run dashboard.py
+```
+
+Visualiza KPIs, latencia por solicitud con percentiles `p50` y `p95`, cuello de
+botella por span, consumo de tokens entrada/salida, precisión por escenario,
+consistencia, eventos de guardrails/PII, impacto de caché y un explorador
+interactivo de trazas individuales.
+
+### 4. Variables de entorno EP3 (`.env`)
+
+```env
+ENABLE_OBSERVABILITY="true"
+ENABLE_GUARDRAILS="true"
+ENABLE_UF_CACHE="true"
+UF_CACHE_TTL_SECONDS="3600"
+ENABLE_RESPONSE_CACHE="false"
+RESPONSE_CACHE_TTL_SECONDS="300"
+```
+
 ## Estructura del Proyecto
 
 ```

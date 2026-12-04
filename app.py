@@ -229,21 +229,39 @@ def _section_title(doc: str) -> str:
 
 
 def render_sources(result: dict) -> None:
-    """Show the routing decision, tools used and retrieved fragments."""
+    """Show the routing decision, tools used, observability trace, and retrieved fragments."""
     route = result.get("route")
     plan = result.get("plan") or []
     tools = result.get("tools_used") or []
     docs = result.get("sources") or []
     used_uf = result.get("used_uf")
-    if not (route or plan or tools or docs or used_uf):
+    req_id = result.get("request_id")
+    duration_s = result.get("duration_s")
+    tokens_total = result.get("tokens_total")
+    spans = result.get("spans") or []
+    if not (route or plan or tools or docs or used_uf or req_id):
         return
     with st.expander("Fuentes y trazabilidad"):
+        if req_id:
+            meta_parts = [f"`{req_id}`"]
+            if duration_s is not None:
+                meta_parts.append(f"{duration_s:.2f} s")
+            if tokens_total:
+                meta_parts.append(f"{tokens_total} tokens")
+            if result.get("cache_hit"):
+                meta_parts.append("cache HIT")
+            st.markdown(f"**Traza** · {' · '.join(meta_parts)}")
         if plan and len(plan) > 1:
             st.markdown(f"**Plan** · {' → '.join(plan)}")
         if route:
             st.markdown(f"**Especialista** · `{route}`")
         if tools:
             st.markdown(f"**Herramientas** · {', '.join(tools)}")
+        if spans:
+            span_line = " → ".join(
+                f"`{s['name']}` ({s['duration_s']:.3f}s)" for s in spans
+            )
+            st.markdown(f"**Spans** · {span_line}")
         for doc in docs:
             title = _section_title(doc)
             if title:
@@ -293,6 +311,11 @@ def handle_prompt(prompt: str, assistant: Assistant) -> None:
             "sources": result.get("sources", []),
             "used_uf": result.get("used_uf", False),
             "uf_info": result.get("uf_info"),
+            "request_id": result.get("request_id"),
+            "duration_s": result.get("duration_s"),
+            "tokens_total": result.get("tokens_total"),
+            "cache_hit": result.get("cache_hit", False),
+            "spans": result.get("spans", []),
         }
     )
 

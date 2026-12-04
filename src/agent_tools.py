@@ -12,7 +12,7 @@ from datetime import datetime
 
 from langchain_core.tools import tool
 
-from src.config import SINIESTROS_DB_PATH
+from src.config import ENABLE_UF_CACHE, SINIESTROS_DB_PATH
 from src.rag_pipeline import build_retriever
 from src.tools import consultar_valor_uf_actual as _consultar_uf
 
@@ -59,7 +59,7 @@ def consultar_valor_uf_actual() -> str:
     Úsala cuando el asegurado pregunte por el valor de la UF o por equivalencias
     a pesos chilenos que requieran el valor actual.
     """
-    return _consultar_uf()
+    return _consultar_uf(use_cache=ENABLE_UF_CACHE)
 
 
 @tool
@@ -69,7 +69,7 @@ def convertir_uf_a_clp(cantidad_uf: float) -> str:
     Úsala para resolver montos como el deducible (5 UF) o coberturas médicas
     (hasta 200 UF) en pesos. Ejemplo: convertir_uf_a_clp(5).
     """
-    raw = _consultar_uf()
+    raw = _consultar_uf(use_cache=ENABLE_UF_CACHE)
     value = _uf_number(raw)
     if value is None:
         return f"No se pudo obtener el valor de la UF. Detalle: {raw}"

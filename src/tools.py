@@ -5,9 +5,17 @@ manual search (hybrid retrieval) and real-time UF lookup.
 """
 
 import requests
+from src.config import UF_CACHE_TTL_SECONDS
 from src.rag_pipeline import build_retriever
+from src.scalability import TTLCache
 
 _retriever = None
+_uf_cache = TTLCache(ttl_seconds=UF_CACHE_TTL_SECONDS, max_size=8)
+
+
+def clear_uf_cache() -> None:
+    """Clear the cached UF value (useful for tests and benchmarks)."""
+    _uf_cache.clear()
 
 
 def _get_retriever():
@@ -29,15 +37,20 @@ def consultar_manual_operaciones(consulta: str) -> str:
     return "\n\n".join(results)
 
 
-def consultar_valor_uf_actual(reintentos: int = 3) -> str:
-    """Fetch the current UF value from mindicador.cl API with retries."""
+def consultar_valor_uf_actual(reintentos: int = 2, use_cache: bool = False) -> str:
+    """Fetch the current UF value from mindicador.cl API with retries and optional TTL cache."""
+    if use_cache:
+        cached = _uf_cache.get("uf_actual")
+        if cached is not None:
+            return cached
+
     url = "https://mindicador.cl/api/uf"
     headers = {"User-Agent": "Mozilla/5.0 (compatible; SegurosExpressBot/1.0)"}
     ultimo_error = "sin respuesta"
 
     for intento in range(reintentos):
         try:
-            response = requests.get(url, headers=headers, timeout=20)
+            response = requests.get(url, headers=headers, timeout=6)
             response.raise_for_status()
             data = response.json()
 
@@ -52,7 +65,10 @@ def consultar_valor_uf_actual(reintentos: int = 3) -> str:
 
             fecha_corta = str(uf_fecha)[:10]
             formatted = f"${uf_value:,.2f} CLP"
-            return f"Valor UF al {fecha_corta}: {formatted}"
+            result = f"Valor UF al {fecha_corta}: {formatted}"
+            if use_cache:
+                _uf_cache.set("uf_actual", result)
+            return result
         except requests.exceptions.Timeout:
             ultimo_error = "timeout"
         except requests.exceptions.RequestException as exc:

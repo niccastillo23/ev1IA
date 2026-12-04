@@ -35,8 +35,14 @@ MANUAL_PATH = PROJECT_ROOT / "data" / "manual_operaciones_seguros.txt"
 # Write-side store: siniestros registered by the agent (herramienta de escritura).
 SINIESTROS_DB_PATH = PROJECT_ROOT / os.getenv("SINIESTROS_DB_PATH", "data/siniestros.json")
 
-# RAG with embeddings: OpenAI-compatible embeddings in a persistent Chroma index.
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "nvidia/llama-nemotron-embed-vl-1b-v2")
+# RAG with embeddings: Ollama local (when PROVIDER=ollama) or OpenAI-compatible (NVIDIA NIM).
+EMBEDDING_PROVIDER = os.getenv("EMBEDDING_PROVIDER", PROVIDER).lower()
+OLLAMA_EMBEDDING_MODEL = os.getenv("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text")
+EMBEDDING_MODEL = (
+    OLLAMA_EMBEDDING_MODEL
+    if EMBEDDING_PROVIDER == "ollama"
+    else os.getenv("EMBEDDING_MODEL", "nvidia/llama-nemotron-embed-vl-1b-v2")
+)
 VECTOR_DB_PATH = PROJECT_ROOT / os.getenv("VECTOR_DB_PATH", "data/chroma")
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "700"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "120"))
@@ -60,3 +66,11 @@ MEMORY_PERSIST_PATH = os.getenv("MEMORY_PERSIST_PATH", ".memory/session.json")
 
 # Long-term memory: semantic store of past conversation summaries.
 LONGTERM_DB_PATH = PROJECT_ROOT / os.getenv("LONGTERM_DB_PATH", "data/chroma_memory")
+
+# --- Observability, security & scalability (EP3) ---------------------------
+ENABLE_OBSERVABILITY = os.getenv("ENABLE_OBSERVABILITY", "true").lower() in ("1", "true", "yes")
+ENABLE_GUARDRAILS = os.getenv("ENABLE_GUARDRAILS", "true").lower() in ("1", "true", "yes")
+ENABLE_UF_CACHE = os.getenv("ENABLE_UF_CACHE", "true").lower() in ("1", "true", "yes")
+UF_CACHE_TTL_SECONDS = float(os.getenv("UF_CACHE_TTL_SECONDS", "3600"))
+ENABLE_RESPONSE_CACHE = os.getenv("ENABLE_RESPONSE_CACHE", "false").lower() in ("1", "true", "yes")
+RESPONSE_CACHE_TTL_SECONDS = float(os.getenv("RESPONSE_CACHE_TTL_SECONDS", "300"))
