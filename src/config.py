@@ -46,13 +46,13 @@ EMBEDDING_MODEL = (
 VECTOR_DB_PATH = PROJECT_ROOT / os.getenv("VECTOR_DB_PATH", "data/chroma")
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "700"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "120"))
-RETRIEVAL_TOP_K = int(os.getenv("RETRIEVAL_TOP_K", "4"))
+RETRIEVAL_TOP_K = int(os.getenv("RETRIEVAL_TOP_K", "3"))
 # Minimum cosine relevance for a vector fragment to be considered on-topic.
 VECTOR_SCORE_THRESHOLD = float(os.getenv("VECTOR_SCORE_THRESHOLD", "0.30"))
 
 # --- Cost / safety caps ----------------------------------------------------
 # Hard cap on generated tokens per model call.
-MAX_TOKENS = int(os.getenv("MAX_TOKENS", "700"))
+MAX_TOKENS = int(os.getenv("MAX_TOKENS", "350"))
 # Max graph steps before LangGraph aborts (prevents runaway ReAct tool loops).
 AGENT_RECURSION_LIMIT = int(os.getenv("AGENT_RECURSION_LIMIT", "6"))
 # Use the LLM supervisor only for ambiguous queries (keyword router runs first).

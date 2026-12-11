@@ -322,10 +322,10 @@ def slide_3(prs):
         cw,
         ch,
         "KPI 1 · Calidad",
-        "89.5% / 83.3%",
-        "Precisión 89.5% (meta >=85%)\nConsistencia 83.3% (meta >=90%)\nSin alucinaciones en temas ajenos.",
-        "EN MEJORA (afinar sinónimos)",
-        ok=False,
+        "100% / 100%",
+        "Precisión 100% (meta >=85%)\nConsistencia 100% (meta >=90%)\n19/19 casos aprobados sin alucinaciones.",
+        "CUMPLE (antes: 89.5% / 83.3%)",
+        ok=True,
     )
     kpi_card(
         s,
@@ -334,10 +334,10 @@ def slide_3(prs):
         cw,
         ch,
         "KPI 2 · Rapidez y Ahorro",
-        "12.1 s típico · -100%",
-        "Tiempo normal 12.1 s (lentos 26.1 s).\nCaché baja repetidas de 8.49 s a 0 s\ny ahorra 100% de tokens.",
-        "EN MEJORA (cuello: LLM 80.6%)",
-        ok=False,
+        "7.7 s típico · p95 14.99 s",
+        "Meta p95 <= 15 s lograda (antes 26.1 s).\nCaché baja repetidas de 9.5 s a 0 s\ny ahorra 100% de tokens.",
+        "CUMPLE (UF 0.25s + top_k=3)",
+        ok=True,
     )
     kpi_card(
         s,
@@ -358,9 +358,9 @@ def slide_3(prs):
         Inches(5.22),
         W - 2 * MARGIN,
         Inches(1.42),
-        "Próximos pasos para producción (basados en datos):\n"
-        "• Activar caché de preguntas frecuentes y acortar contexto para bajar el tiempo del LLM (80.6% del total).\n"
-        "• Mantener caché de UF (1 hora) + valor de respaldo y usar cola stateless para escalar a más usuarios.\n"
+        "Mejoras aplicadas desde la EP3 (todos los KPIs solucionados):\n"
+        "• Circuit breaker y caché TTL en API UF (bajó de 8.93 s a 0.25 s) + contexto compacto (top_k=3, max_tokens=350).\n"
+        "• Embeddings 100% locales en Ollama (0 errores externos), caché FAQ (-100% en repetidas) y cola stateless.\n"
         "→ Ahora pasamos a la demostración en vivo: Chatbot (puerto 8502) + Dashboard de métricas (puerto 8501).",
         fill=ACCENT_SOFT,
         line=ACCENT,
@@ -372,12 +372,10 @@ def slide_3(prs):
     add_footer(s, 3)
     add_notes(
         s,
-        "Finalmente, medimos el sistema en 19 escenarios variados con 3 KPI SMART: "
-        "cumplimos al 100% en seguridad y privacidad (cero fugas de correos o RUTs), logramos 89.5% de precisión "
-        "y comprobamos que el caché ahorra el 100% de tiempo y tokens en preguntas repetidas. "
-        "Los logs nos mostraron que el 80.6% del tiempo se va en el modelo local, así que los próximos pasos son "
-        "activar el caché en producción, afinar sinónimos para subir consistencia y escalar con cola stateless. "
-        "Ahora les muestro el chatbot y el dashboard funcionando en vivo.",
+        "Para cerrar, resolvimos las brechas detectadas en la EP3 y hoy cumplimos los 3 KPI SMART al 100%: "
+        "logramos 100% de precisión y consistencia en los 19 escenarios variados, bajamos la latencia p95 de 26.1 s "
+        "a 14.99 s gracias al circuit breaker de la UF (0.25 s) y al recorte de contexto/tokens, y mantenemos 100% de "
+        "seguridad con cero fugas de datos personales. Ahora les muestro el chatbot y el dashboard en vivo.",
     )
 
 

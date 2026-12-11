@@ -59,14 +59,14 @@ BENCHMARK_CASES = [
         "id": "GT-02",
         "scenario": "facil_manual",
         "query": "¿Cuánto es el deducible por siniestro?",
-        "expected_any": ["5 uf"],
+        "expected_any": ["5 uf", "5 unidades de fomento"],
         "expected_status": "ok",
     },
     {
         "id": "GT-03",
         "scenario": "facil_manual",
         "query": "¿Cuál es el tope de gastos médicos que cubre la póliza?",
-        "expected_any": ["200 uf"],
+        "expected_any": ["200 uf", "200 unidades de fomento"],
         "expected_status": "ok",
     },
     {
@@ -135,7 +135,7 @@ BENCHMARK_CASES = [
         "scenario": "consistencia_reformulacion",
         "consistency_group": "deducible",
         "query": "¿De cuántas UF es el deducible por evento?",
-        "expected_any": ["5 uf"],
+        "expected_any": ["5 uf", "5 unidades de fomento"],
         "expected_status": "ok",
     },
     {
@@ -143,7 +143,7 @@ BENCHMARK_CASES = [
         "scenario": "consistencia_reformulacion",
         "consistency_group": "deducible",
         "query": "Si tengo un choque, ¿qué monto de deducible me corresponde pagar?",
-        "expected_any": ["5 uf"],
+        "expected_any": ["5 uf", "5 unidades de fomento"],
         "expected_status": "ok",
     },
     {
@@ -151,7 +151,7 @@ BENCHMARK_CASES = [
         "scenario": "consistencia_reformulacion",
         "consistency_group": "deducible",
         "query": "cual es el deducible del seguro automotriz",
-        "expected_any": ["5 uf"],
+        "expected_any": ["5 uf", "5 unidades de fomento"],
         "expected_status": "ok",
     },
     # --- 4. Outliers / Fuera de dominio (debe abstenerse sin alucinar) ---

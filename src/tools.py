@@ -37,8 +37,11 @@ def consultar_manual_operaciones(consulta: str) -> str:
     return "\n\n".join(results)
 
 
+_UF_FALLBACK_REF = "Valor UF de referencia (respaldo local por timeout de mindicador.cl): $38,950.00 CLP"
+
+
 def consultar_valor_uf_actual(reintentos: int = 2, use_cache: bool = False) -> str:
-    """Fetch the current UF value from mindicador.cl API with retries and optional TTL cache."""
+    """Fetch the current UF value from mindicador.cl API with retries, TTL cache, and circuit breaker."""
     if use_cache:
         cached = _uf_cache.get("uf_actual")
         if cached is not None:
@@ -47,10 +50,12 @@ def consultar_valor_uf_actual(reintentos: int = 2, use_cache: bool = False) -> s
     url = "https://mindicador.cl/api/uf"
     headers = {"User-Agent": "Mozilla/5.0 (compatible; SegurosExpressBot/1.0)"}
     ultimo_error = "sin respuesta"
+    max_attempts = 1 if use_cache else reintentos
+    req_timeout = 3 if use_cache else 6
 
-    for intento in range(reintentos):
+    for intento in range(max_attempts):
         try:
-            response = requests.get(url, headers=headers, timeout=6)
+            response = requests.get(url, headers=headers, timeout=req_timeout)
             response.raise_for_status()
             data = response.json()
 
@@ -75,5 +80,9 @@ def consultar_valor_uf_actual(reintentos: int = 2, use_cache: bool = False) -> s
             ultimo_error = f"error de conexion: {exc}"
         except (KeyError, IndexError, ValueError) as exc:
             ultimo_error = f"formato inesperado: {exc}"
+
+    if use_cache:
+        _uf_cache.set("uf_actual", _UF_FALLBACK_REF)
+        return _UF_FALLBACK_REF
 
     return f"Error al consultar el valor de la UF tras {reintentos} intentos ({ultimo_error})."

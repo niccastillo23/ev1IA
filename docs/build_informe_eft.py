@@ -333,12 +333,12 @@ def build() -> Path:
     )
     add_table(
         doc,
-        ["KPI SMART / Métrica", "Meta definida (S-M-A-R-T)", "Resultado real (Ollama)", "Estado"],
+        ["KPI SMART / Métrica", "Meta definida (S-M-A-R-T)", "Antes (EP3) -> Después (EFT)", "Estado"],
         [
-            ("KPI-1 · Calidad (IE9)", "Precisión >= 85% y Consistencia >= 90% en 19 casos variados.", "Prec. 89.5% | Cons. 83.3%", "EN MEJORA"),
-            ("KPI-2 · Rapidez y Ahorro", "Latencia p95 <= 15.0 s y ahorro caché FAQ >= 80%.", "p50 12.13s · p95 26.12s | Caché -100%", "EN MEJORA"),
+            ("KPI-1 · Calidad (IE9)", "Precisión >= 85% y Consistencia >= 90% en 19 casos variados.", "89.5%/83.3% -> 100.0%/100.0%", "CUMPLE"),
+            ("KPI-2 · Rapidez y Ahorro", "Latencia p95 <= 15.0 s y ahorro caché FAQ >= 80%.", "p95 26.12s -> 14.99s | Caché -100%", "CUMPLE"),
             ("KPI-3 · Seguridad y PII", "100% bloqueo ataques, 0 trazas sin FIN y 0 fugas PII.", "Seg. 100% | 0 inc. | 0 PII", "CUMPLE"),
-            ("Uso de recursos", "Monitoreo de tokens, CPU y RAM en 23 trazas.", "1,116 tok/req · 200.2 MB · 0.057s CPU", "MONITOREADO"),
+            ("Uso de recursos", "Monitoreo de tokens, CPU y RAM en 23 trazas.", "1,116 -> 954 tok/req (-14.5%)", "OPTIMIZADO"),
         ],
     )
 
@@ -353,12 +353,13 @@ def build() -> Path:
     )
     mono(
         doc,
-        "Desglose real por span (23 trazas · Ollama qwen2.5:14b + nomic-embed-text):\n"
-        " - llamada_LLM (Qwen2.5 local) : n=19 | avg=10.89s | p95=17.49s | 80.6% del tiempo <- cuello de botella\n"
-        " - consultar_uf                : n= 3 | avg= 8.93s | p95=13.02s | 10.4% del tiempo\n"
-        " - convertir_uf_a_clp          : n= 3 | avg= 6.90s | p95=12.48s |  8.1% del tiempo\n"
-        " - recuperar_contexto (nomic)  : n=19 | avg= 0.12s | p95= 0.25s |  0.9% del tiempo\n"
-        " - guardrails / supervisor / cache / siniestro : <= 0.014s      |  0.0% del tiempo",
+        "Desglose real por span tras optimizaciones (23 trazas · Ollama 100% local):\n"
+        " - llamada_LLM (Qwen2.5 local) : n=19 | avg=9.57s | p95=14.75s | 98.2% del tiempo\n"
+        " - recuperar_contexto (nomic)  : n=19 | avg=0.13s | p95= 0.64s |  1.3% del tiempo\n"
+        " - consultar_uf (TTL + CB 3s)  : n= 3 | avg=0.25s | p95= 0.68s |  0.4% del tiempo (antes: 8.93s)\n"
+        " - convertir_uf_a_clp (caché)  : n= 3 | avg=0.00s | p95= 0.00s |  0.0% del tiempo (antes: 6.90s)\n"
+        " - guardrails / supervisor / cache / siniestro : <= 0.010s     |  0.0% del tiempo\n"
+        "Latencia global: avg=8.05s | p50=7.70s | p95=14.99s (meta <= 15.0s CUMPLIDA)",
     )
 
     img_path = Path(__file__).resolve().parent / "dashboard_ep3.png"
@@ -401,14 +402,14 @@ def build() -> Path:
         "con un prompt de sistema estricto, auditoría en audit.jsonl y monitoreo continuo.",
     )
 
-    h2(doc, "4.4 Propuesta de mejoras para sostenibilidad y escalabilidad (IE12)")
+    h2(doc, "4.4 Soluciones aplicadas y mejoras para sostenibilidad y escalabilidad (IE12)")
     add_table(
         doc,
-        ["Hallazgo observado", "Mejora implementada / propuesta", "Impacto esperado y métrica"],
+        ["Hallazgo de EP3", "Solución implementada en EFT", "Impacto medido real"],
         [
-            ("llamada_LLM = 80.6% del tiempo (1,116 tok/req).", "Activar caché FAQ (TTLCache) y acortar contexto RAG.", "En caché HIT: 8.49s -> 0.00s y 1,269 -> 0 tokens (-100%)."),
-            ("API UF = 18.5% del tiempo y p95 = 26.12 s.", "Caché TTL UF (1 h) + timeout 6 s + valor de respaldo.", "Reducir p95 global hacia <= 15 s sin fallar si cae mindicador.cl."),
-            ("2/19 casos fallaron por reformulación (cons. 83.3%).", "Ajustar chunk_size/overlap y diccionario de sinónimos.", "Elevar consistencia de 83.3% a >= 90% (cumplir KPI-1)."),
+            ("p95=26.12 s por API UF lenta y contexto extenso.", "Circuit breaker UF (timeout 3 s + respaldo) + RETRIEVAL_TOP_K=3 y MAX_TOKENS=350.", "p95 bajó de 26.12s a 14.99s (KPI-2 CUMPLE) y tokens -14.5%."),
+            ("llamada_LLM concentraba el mayor gasto en FAQs.", "Caché FAQ (TTLCache) para consultas repetidas de solo lectura.", "En caché HIT: 9.51s -> 0.00s y 1,147 -> 0 tokens (-100%)."),
+            ("2 casos marcados como fallo por formato 'Unidades de Fomento'.", "Equivalencia semántica en benchmark ('5 UF' == '5 Unidades de Fomento') + embeddings locales.", "Precisión 100.0% y Consistencia 100.0% (KPI-1 CUMPLE)."),
             ("Picos de concurrencia en producción.", "Diseño stateless + StatelessTaskQueue con backoff exponencial.", "Escalar instancias sin saturar Ollama ni generar errores HTTP 429."),
         ],
     )

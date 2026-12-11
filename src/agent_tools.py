@@ -12,7 +12,7 @@ from datetime import datetime
 
 from langchain_core.tools import tool
 
-from src.config import ENABLE_UF_CACHE, SINIESTROS_DB_PATH
+from src.config import ENABLE_UF_CACHE, RETRIEVAL_TOP_K, SINIESTROS_DB_PATH
 from src.rag_pipeline import build_retriever
 from src.tools import consultar_valor_uf_actual as _consultar_uf
 
@@ -46,7 +46,7 @@ def buscar_manual(consulta: str) -> str:
     deducibles, reembolsos, primas, pólizas, grúa, asistencia en ruta o red
     de talleres. Devuelve los fragmentos más relevantes del manual.
     """
-    docs = _get_retriever()(consulta, top_k=4)
+    docs = _get_retriever()(consulta, top_k=RETRIEVAL_TOP_K)
     if not docs:
         return "No se encontró información relevante en el manual del asegurado."
     return _format_docs(docs)

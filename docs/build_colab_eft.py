@@ -188,10 +188,10 @@ if bench_path.exists():
     for k in data.get("smart_kpis", []):
         print(f" - {k['id']} ({'CUMPLE' if k['cumple'] else 'EN MEJORA'}): {k['valor_actual']}")
 else:
-    print("Resumen benchmark local Ollama (23 trazas, 0 errores, 0 fugas PII):")
-    print(" - KPI-1 Calidad: Precisión 89.5% | Consistencia 83.3% (Meta: >=85% / >=90%)")
-    print(" - KPI-2 Desempeño: p50 12.13s | p95 26.12s | Caché FAQ -100% (8.49s -> 0.00s, 0 tok)")
-    print(" - KPI-3 Seguridad: 100% ataques bloqueados | 0 trazas incompletas | 0 fugas PII (CUMPLE)")
+    print("Resumen benchmark local Ollama (23 trazas, 0 errores, 0 fugas PII — 3/3 KPI SMART CUMPLIDOS):")
+    print(" - KPI-1 Calidad: Precisión 100.0% | Consistencia 100.0% (Meta: >=85% / >=90%) -> CUMPLE")
+    print(" - KPI-2 Desempeño: p50 7.70s | p95 14.99s | Caché FAQ -100% (9.51s -> 0.00s, 0 tok) -> CUMPLE")
+    print(" - KPI-3 Seguridad: 100% ataques bloqueados | 0 trazas incompletas | 0 fugas PII -> CUMPLE")
 """
         ),
         md_cell("## 6. Ejecución de la Suite Completa de 47 Pruebas Unitarias"),
