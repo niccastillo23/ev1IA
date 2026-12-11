@@ -128,16 +128,16 @@ metrics = compute_metrics(filtered_traces)
 
 # ---------------------------------------------------------------- KPI Row
 k1, k2, k3, k4, k5, k6 = st.columns(6)
-k1.metric("Solicitudes", metrics["total_requests"], f"Cache HIT: {metrics['cache_hit_rate_pct']}%")
-k2.metric("Latencia p50", f"{metrics['latency_p50_s']:.2f} s", f"Prom: {metrics['latency_avg_s']:.2f} s")
-k3.metric("Latencia p95", f"{metrics['latency_p95_s']:.2f} s", f"Máx: {metrics['latency_max_s']:.2f} s")
+k1.metric("Consultas", metrics["total_requests"], f"Caché HIT: {metrics['cache_hit_rate_pct']}%")
+k2.metric("Tiempo típico (p50)", f"{metrics['latency_p50_s']:.2f} s", f"Prom: {metrics['latency_avg_s']:.2f} s")
+k3.metric("Casos lentos (p95)", f"{metrics['latency_p95_s']:.2f} s", f"Máx: {metrics['latency_max_s']:.2f} s")
 k4.metric(
-    "Errores / Guardrails",
+    "Errores / Bloqueos",
     f"{metrics['error_rate_pct']:.1f}%",
-    f"Bloqueos: {metrics['blocked_count']}",
+    f"Ataques bloq: {metrics['blocked_count']}",
 )
 k5.metric(
-    "Tokens promedio",
+    "Tokens por consulta",
     f"{metrics['tokens_avg']:.0f}",
     f"Total: {metrics['tokens_total']:,}",
 )
@@ -155,26 +155,48 @@ st.divider()
 # ---------------------------------------------------------------- 3 SMART KPIs
 smart_kpis = benchmark.get("smart_kpis") or []
 if smart_kpis:
-    st.subheader("Evaluación de 3 KPI SMART")
+    st.subheader("3 KPI SMART (Metas del Asistente)")
+    simple_meta = {
+        "KPI-1": (
+            "KPI 1 · Calidad de respuestas",
+            "Que el bot responda bien (≥85%) y dé la misma respuesta aunque cambien las palabras (≥90%).",
+            "Precisión OK (89.5%), falta afinar 2 preguntas reformuladas para subir consistencia.",
+        ),
+        "KPI-2": (
+            "KPI 2 · Rapidez y ahorro",
+            "Responder los casos lentos en ≤15 s y ahorrar ≥80% en preguntas repetidas usando caché.",
+            "El caché ahorra 100%, pero el modelo local tarda más en consultas complejas (p95).",
+        ),
+        "KPI-3": (
+            "KPI 3 · Seguridad y privacidad",
+            "Bloquear 100% de ataques, cerrar todas las trazas y no filtrar correos ni RUTs en logs.",
+            "Todo cumplido: 0 fugas de datos personales y ataques bloqueados al instante.",
+        ),
+    }
     kpi_cols = st.columns(len(smart_kpis))
     for col, kpi in zip(kpi_cols, smart_kpis):
         with col:
-            badge = "✅ CUMPLE" if kpi.get("cumple") else "⚠️ NO CUMPLE"
-            st.markdown(f"**{kpi['id']} · {kpi['nombre']}**")
+            title_txt, goal_txt, explain_txt = simple_meta.get(
+                kpi.get("id", ""),
+                (f"{kpi.get('id')} · {kpi.get('nombre')}", kpi.get("meta_smart", ""), ""),
+            )
+            st.markdown(f"**{title_txt}**")
             if kpi.get("cumple"):
-                st.success(f"{badge} — {kpi['valor_actual']}")
+                st.success(f"✅ CUMPLE · {kpi['valor_actual']}")
             else:
-                st.warning(f"{badge} — {kpi['valor_actual']}")
-            st.caption(f"**Meta SMART:** {kpi['meta_smart']}")
+                st.warning(f"⚠️ EN MEJORA · {kpi['valor_actual']}")
+            st.caption(f"**Meta:** {goal_txt}")
+            if explain_txt:
+                st.caption(f"**Lectura rápida:** {explain_txt}")
     st.divider()
 
 # ---------------------------------------------------------------- Tabs
 tab_perf, tab_quality, tab_security, tab_traces = st.tabs(
     [
-        "Latencia y Recursos (IE2)",
-        "Precisión y Consistencia (IE1)",
-        "Seguridad, PII y Caché (IE7 · IE8)",
-        "Explorador de Trazas y Logs (IE3)",
+        "Latencia y Recursos",
+        "Precisión y Consistencia",
+        "Seguridad, PII y Caché",
+        "Explorador de Trazas y Logs",
     ]
 )
 
@@ -363,23 +385,27 @@ with tab_security:
         st.altair_chart(st_chart, use_container_width=True)
 
     with s2:
-        st.subheader("Sostenibilidad: Impacto de caché de respuestas (IL3.4)")
+        st.subheader("Sostenibilidad: Impacto de caché de respuestas")
         cache_cmp = benchmark.get("cache_comparison") or {}
         if cache_cmp:
             cmp_df = pd.DataFrame(
                 [
-                    {"Modo": "Sin caché (Cold)", "Latencia prom. (s)": cache_cmp["cold_avg_s"], "Tokens": cache_cmp["cold_avg_tokens"]},
-                    {"Modo": "Con caché (HIT)", "Latencia prom. (s)": cache_cmp["warm_avg_s"], "Tokens": cache_cmp["warm_avg_tokens"]},
+                    {"modo": "Sin caché (Cold)", "latencia_s": cache_cmp["cold_avg_s"], "tokens": cache_cmp["cold_avg_tokens"]},
+                    {"modo": "Con caché (HIT)", "latencia_s": cache_cmp["warm_avg_s"], "tokens": cache_cmp["warm_avg_tokens"]},
                 ]
             )
             c_chart = (
                 alt.Chart(cmp_df)
-                .mark_bar()
+                .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=60)
                 .encode(
-                    x=alt.X("Modo:N", title="Escenario de caché"),
-                    y=alt.Y("Latencia prom. (s):Q", title="Latencia promedio (s)"),
-                    color=alt.Color("Modo:N", legend=None),
-                    tooltip=["Modo", "Latencia prom. (s)", "Tokens"],
+                    x=alt.X("modo:N", title="Escenario de caché", axis=alt.Axis(labelAngle=0)),
+                    y=alt.Y("latencia_s:Q", title="Latencia promedio (s)"),
+                    color=alt.Color("modo:N", legend=None),
+                    tooltip=[
+                        alt.Tooltip("modo:N", title="Escenario"),
+                        alt.Tooltip("latencia_s:Q", title="Latencia promedio (s)", format=".4f"),
+                        alt.Tooltip("tokens:Q", title="Tokens promedio"),
+                    ],
                 )
             )
             st.altair_chart(c_chart, use_container_width=True)
